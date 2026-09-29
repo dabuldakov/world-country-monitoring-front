@@ -10,7 +10,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8097:80"
     volumes:
       - ./ssl:/etc/nginx/ssl:ro
     networks:

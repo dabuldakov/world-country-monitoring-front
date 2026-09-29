@@ -19,7 +19,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Приложение доступно на `http://90.188.89.63:8097`.
+Приложение доступно на `https://countrymonitoring.ru` (порты 80/443).
 
 ### Автодеплой
 
