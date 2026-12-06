@@ -17,10 +17,20 @@ import {
   MenuItem,
   Select,
   Stack,
+  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 import { formatDate } from '../i18n/locales';
 import { useApplicationContext } from '../provider/CountriesProvider';
@@ -124,6 +134,12 @@ const formatEnergyValue = (value, unit) => {
   return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)} ${unit}`;
 };
 
+const formatCompact = (value) =>
+  new Intl.NumberFormat(undefined, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(value);
+
 function ObligationList({ items, locale, t }) {
   if (!items.length) {
     return <Alert severity="info">{t('aiNoData')}</Alert>;
@@ -173,6 +189,8 @@ export function AiEnergyTab() {
   const [classifying, setClassifying] = useState(false);
   const [classificationError, setClassificationError] = useState('');
   const [energy, setEnergy] = useState(null);
+  const [energyKey, setEnergyKey] = useState('');
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -182,7 +200,12 @@ export function AiEnergyTab() {
           return;
         }
         setJurisdictions(items);
-        setSelectedCode((current) => current || items[0]?.code || '');
+        setSelectedCode((current) => {
+          if (current) {
+            return current;
+          }
+          return items.some((item) => item.code === 'EU') ? 'EU' : items[0]?.code || '';
+        });
       })
       .catch(() => {
         if (active) {
@@ -240,12 +263,36 @@ export function AiEnergyTab() {
     };
   }, [selectedCountry]);
 
+  useEffect(() => {
+    if (!energy?.indicators?.length) {
+      return;
+    }
+    setEnergyKey((current) =>
+      energy.indicators.some((indicator) => indicator.key === current)
+        ? current
+        : energy.indicators[0].key,
+    );
+  }, [energy]);
+
   const regime = profile?.regimes?.[0];
+
+  const selectedEnergy = energy?.indicators?.find(
+    (indicator) => indicator.key === energyKey,
+  );
 
   const obligations = useMemo(() => {
     const all = profile?.regimes?.flatMap((item) => item.obligations) || [];
-    return role === 'all' ? all : all.filter((item) => item.roles.includes(role));
-  }, [profile, role]);
+    const byRole = role === 'all' ? all : all.filter((item) => item.roles.includes(role));
+    const query = search.trim().toLowerCase();
+    if (!query) {
+      return byRole;
+    }
+    return byRole.filter((item) =>
+      [item.title, item.summary, item.key, item.article]
+        .filter(Boolean)
+        .some((field) => String(field).toLowerCase().includes(query)),
+    );
+  }, [profile, role, search]);
 
   const updateClassification = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -314,6 +361,13 @@ export function AiEnergyTab() {
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
+        <TextField
+          size="small"
+          label={t('aiSearchObligations')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          sx={{ minWidth: 240 }}
+        />
       </Stack>
 
       <Box
@@ -472,29 +526,52 @@ export function AiEnergyTab() {
             {t('aiEnergyHint')}
           </Typography>
           {energy?.indicators?.length ? (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-                gap: 2,
-              }}
-            >
-              {energy.indicators.map((indicator) => (
-                <Card key={indicator.key} variant="outlined">
-                  <CardContent>
-                    <Typography variant="subtitle2">
-                      {t(ENERGY_LABELS[indicator.key] || indicator.name)}
-                    </Typography>
-                    <Typography variant="h5">
-                      {formatEnergyValue(indicator.latest.value, indicator.unit)}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {indicator.latest.year} · {indicator.source}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              ))}
-            </Box>
+            <>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                value={energyKey}
+                onChange={(_event, value) => value && setEnergyKey(value)}
+                sx={{ marginBottom: 2, flexWrap: 'wrap' }}
+              >
+                {energy.indicators.map((indicator) => (
+                  <ToggleButton key={indicator.key} value={indicator.key}>
+                    {t(ENERGY_LABELS[indicator.key] || indicator.name)}
+                  </ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+
+              {selectedEnergy && (
+                <>
+                  <Typography variant="h5">
+                    {formatEnergyValue(selectedEnergy.latest.value, selectedEnergy.unit)}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {selectedEnergy.latest.year} · {selectedEnergy.source}
+                  </Typography>
+                  <Box sx={{ height: 300, marginTop: 2 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={selectedEnergy.series}>
+                        <CartesianGrid strokeDasharray="3 3" />
+                        <XAxis dataKey="year" />
+                        <YAxis width={70} tickFormatter={formatCompact} />
+                        <Tooltip
+                          formatter={(value) =>
+                            formatEnergyValue(value, selectedEnergy.unit)
+                          }
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="value"
+                          dot={false}
+                          strokeWidth={2}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </Box>
+                </>
+              )}
+            </>
           ) : (
             <Alert severity="info">{t('aiEnergyNoCountryData')}</Alert>
           )}
