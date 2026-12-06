@@ -31,7 +31,7 @@ import {
   fetchJurisdictions,
 } from '../rest/ComplianceService';
 
-const ROLE_OPTIONS = [
+export const ROLE_OPTIONS = [
   { value: 'all', key: 'roleAll' },
   { value: 'provider', key: 'roleProvider' },
   { value: 'deployer', key: 'roleDeployer' },
@@ -40,7 +40,7 @@ const ROLE_OPTIONS = [
 
 const CLASSIFY_ROLE_OPTIONS = ROLE_OPTIONS.filter((option) => option.value !== 'all');
 
-const SECTOR_OPTIONS = [
+export const SECTOR_OPTIONS = [
   { value: '', key: 'aiClassifySectorNone' },
   { value: 'biometrics', key: 'aiSectorBiometrics' },
   { value: 'critical_infrastructure', key: 'aiSectorCritical' },
@@ -52,7 +52,7 @@ const SECTOR_OPTIONS = [
   { value: 'justice', key: 'aiSectorJustice' },
 ];
 
-const FLAG_OPTIONS = [
+export const FLAG_OPTIONS = [
   { field: 'interacts_with_people', key: 'aiFlagInteracts' },
   { field: 'generates_content', key: 'aiFlagGenerates' },
   { field: 'emotion_recognition', key: 'aiFlagEmotion' },
@@ -69,7 +69,7 @@ const SEVERITY_COLORS = {
   low: 'default',
 };
 
-const RISK_COLORS = {
+export const RISK_COLORS = {
   prohibited: 'error',
   high: 'warning',
   limited: 'info',
@@ -78,7 +78,7 @@ const RISK_COLORS = {
   gpai_systemic: 'secondary',
 };
 
-const RISK_LABELS = {
+export const RISK_LABELS = {
   prohibited: 'aiRiskProhibited',
   high: 'aiRiskHigh',
   limited: 'aiRiskLimited',

@@ -68,3 +68,26 @@ export function AiEnergyButton({ activeGroup, setActiveGroup }) {
     </div>
   );
 }
+
+export function CabinetButton({ activeGroup, setActiveGroup }) {
+  const { t } = useApplicationContext();
+
+  return (
+    <div>
+      <button
+        style={{
+          padding: '6px 16px',
+          background: activeGroup === 'cabinet' ? '#1976d2' : '#e0e0e0',
+          color: activeGroup === 'cabinet' ? '#fff' : '#333',
+          border: 'none',
+          borderRadius: 4,
+          cursor: 'pointer',
+          fontWeight: 500,
+        }}
+        onClick={() => setActiveGroup('cabinet')}
+      >
+        {t('cabinet')}
+      </button>
+    </div>
+  );
+}
