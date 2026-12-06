@@ -190,6 +190,7 @@ export function AiEnergyTab() {
   const [classificationError, setClassificationError] = useState('');
   const [energy, setEnergy] = useState(null);
   const [energyKey, setEnergyKey] = useState('');
+  const [regimeKey, setRegimeKey] = useState('all');
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -274,14 +275,38 @@ export function AiEnergyTab() {
     );
   }, [energy]);
 
-  const regime = profile?.regimes?.[0];
+  useEffect(() => {
+    setRegimeKey('all');
+  }, [selectedCode]);
+
+  const regimes = profile?.regimes || [];
+  const allDeadlines = regimes.flatMap((item) =>
+    item.deadlines.map((deadline) => ({
+      ...deadline,
+      regime: item.short_name || item.name,
+    })),
+  );
+  const allPenalties = regimes.flatMap((item) =>
+    item.penalties.map((penalty) => ({
+      ...penalty,
+      regime: item.short_name || item.name,
+    })),
+  );
+  const obligationCount = regimes.reduce((sum, item) => sum + item.obligation_count, 0);
+  const maxPenalty = regimes.reduce(
+    (max, item) =>
+      Math.max(max, ...item.penalties.map((penalty) => penalty.max_amount_eur || 0)),
+    0,
+  );
 
   const selectedEnergy = energy?.indicators?.find(
     (indicator) => indicator.key === energyKey,
   );
 
   const obligations = useMemo(() => {
-    const all = profile?.regimes?.flatMap((item) => item.obligations) || [];
+    const all = (profile?.regimes || [])
+      .filter((item) => regimeKey === 'all' || item.key === regimeKey)
+      .flatMap((item) => item.obligations);
     const byRole = role === 'all' ? all : all.filter((item) => item.roles.includes(role));
     const query = search.trim().toLowerCase();
     if (!query) {
@@ -292,7 +317,7 @@ export function AiEnergyTab() {
         .filter(Boolean)
         .some((field) => String(field).toLowerCase().includes(query)),
     );
-  }, [profile, role, search]);
+  }, [profile, regimeKey, role, search]);
 
   const updateClassification = (field) => (event) => {
     const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
@@ -327,7 +352,7 @@ export function AiEnergyTab() {
     return <Alert severity="error">{error}</Alert>;
   }
 
-  if (!profile || !regime) {
+  if (!profile || regimes.length === 0) {
     return <Alert severity="info">{t('aiNoData')}</Alert>;
   }
 
@@ -345,6 +370,22 @@ export function AiEnergyTab() {
             {jurisdictions.map((item) => (
               <MenuItem key={item.code} value={item.code}>
                 {item.name} ({item.code})
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+        <FormControl size="small" sx={{ minWidth: 220 }}>
+          <InputLabel id="regime-select-label">{t('aiRegime')}</InputLabel>
+          <Select
+            labelId="regime-select-label"
+            value={regimeKey}
+            label={t('aiRegime')}
+            onChange={(event) => setRegimeKey(event.target.value)}
+          >
+            <MenuItem value="all">{t('aiAllRegimes')}</MenuItem>
+            {regimes.map((item) => (
+              <MenuItem key={item.key} value={item.key}>
+                {item.short_name || item.name}
               </MenuItem>
             ))}
           </Select>
@@ -379,20 +420,20 @@ export function AiEnergyTab() {
       >
         <Card>
           <CardContent>
-            <Typography variant="h4">{regime.obligation_count}</Typography>
+            <Typography variant="h4">{obligationCount}</Typography>
             <Typography color="text.secondary">{t('aiObligations')}</Typography>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
-            <Typography variant="h4">{regime.deadlines.length}</Typography>
+            <Typography variant="h4">{allDeadlines.length}</Typography>
             <Typography color="text.secondary">{t('aiDeadlines')}</Typography>
           </CardContent>
         </Card>
         <Card>
           <CardContent>
             <Typography variant="h4">
-              {formatMoney(regime.penalties[0]?.max_amount_eur)}
+              {formatMoney(maxPenalty)}
             </Typography>
             <Typography color="text.secondary">{t('aiPenalties')}</Typography>
           </CardContent>
@@ -593,7 +634,7 @@ export function AiEnergyTab() {
           {t('aiDeadlines')}
         </Typography>
         <Stack spacing={1}>
-          {regime.deadlines.map((deadline) => (
+          {allDeadlines.map((deadline) => (
             <Card key={deadline.key} variant="outlined">
               <CardContent sx={{ paddingY: 1.5 }}>
                 <Stack direction="row" spacing={2} alignItems="baseline">
@@ -601,7 +642,9 @@ export function AiEnergyTab() {
                     {formatDate(deadline.due_date, locale)}
                   </Typography>
                   <div>
-                    <Typography>{deadline.phase}</Typography>
+                    <Typography>
+                      {deadline.phase} · {deadline.regime}
+                    </Typography>
                     {deadline.note && (
                       <Typography variant="body2" color="text.secondary">
                         {deadline.note}
@@ -620,7 +663,7 @@ export function AiEnergyTab() {
           {t('aiPenalties')}
         </Typography>
         <Stack spacing={1}>
-          {regime.penalties.map((penalty) => (
+          {allPenalties.map((penalty) => (
             <Card key={penalty.key} variant="outlined">
               <CardContent sx={{ paddingY: 1.5 }}>
                 <Typography sx={{ fontWeight: 600 }}>
@@ -630,7 +673,7 @@ export function AiEnergyTab() {
                     : ''}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {penalty.notes}
+                  {penalty.regime}: {penalty.notes}
                 </Typography>
               </CardContent>
             </Card>
@@ -638,12 +681,21 @@ export function AiEnergyTab() {
         </Stack>
       </Box>
 
-      <Typography variant="caption" color="text.secondary">
-        {t('aiSource')}:{' '}
-        <a href={regime.source_url} target="_blank" rel="noreferrer">
-          {regime.source_url}
-        </a>
-      </Typography>
+      <Box>
+        {regimes.map((item) => (
+          <Typography
+            key={item.key}
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block' }}
+          >
+            {t('aiSource')} ({item.short_name || item.name}):{' '}
+            <a href={item.source_url} target="_blank" rel="noreferrer">
+              {item.source_url}
+            </a>
+          </Typography>
+        ))}
+      </Box>
     </Stack>
   );
 }

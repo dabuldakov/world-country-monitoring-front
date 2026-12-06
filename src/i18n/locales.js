@@ -305,6 +305,8 @@ const translations = {
     aiEnergyMoreComing:
       'More energy indicators (prices, grid constraints, capacity) are coming.',
     aiSearchObligations: 'Search obligations',
+    aiRegime: 'Regime',
+    aiAllRegimes: 'All regimes',
     aiJurisdiction: 'Jurisdiction',
     aiObligations: 'Obligations',
     aiDeadlines: 'Key dates',
@@ -659,6 +661,8 @@ const translations = {
     aiEnergyDataCentresShare: 'Доля дата-центров в электроэнергии',
     aiEnergyNoCountryData: 'По этой стране пока нет энергетических данных',
     aiSearchObligations: 'Поиск обязательств',
+    aiRegime: 'Режим',
+    aiAllRegimes: 'Все режимы',
     aiEnergyMoreComing:
       'Дальше добавим цены на энергию, ограничения сетей и мощности дата-центров.',
     aiJurisdiction: 'Юрисдикция',
