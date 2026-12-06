@@ -5,11 +5,14 @@ import {
   AccordionSummary,
   Alert,
   Box,
+  Button,
   Card,
   CardContent,
+  Checkbox,
   Chip,
   CircularProgress,
   FormControl,
+  FormControlLabel,
   InputLabel,
   MenuItem,
   Select,
@@ -21,7 +24,11 @@ import {
 
 import { formatDate } from '../i18n/locales';
 import { useApplicationContext } from '../provider/CountriesProvider';
-import { fetchJurisdictionProfile, fetchJurisdictions } from '../rest/ComplianceService';
+import {
+  classifySystem,
+  fetchJurisdictionProfile,
+  fetchJurisdictions,
+} from '../rest/ComplianceService';
 
 const ROLE_OPTIONS = [
   { value: 'all', key: 'roleAll' },
@@ -30,11 +37,65 @@ const ROLE_OPTIONS = [
   { value: 'gpai_provider', key: 'roleGpaiProvider' },
 ];
 
+const CLASSIFY_ROLE_OPTIONS = ROLE_OPTIONS.filter((option) => option.value !== 'all');
+
+const SECTOR_OPTIONS = [
+  { value: '', key: 'aiClassifySectorNone' },
+  { value: 'biometrics', key: 'aiSectorBiometrics' },
+  { value: 'critical_infrastructure', key: 'aiSectorCritical' },
+  { value: 'education', key: 'aiSectorEducation' },
+  { value: 'employment', key: 'aiSectorEmployment' },
+  { value: 'essential_services', key: 'aiSectorEssential' },
+  { value: 'law_enforcement', key: 'aiSectorLawEnforcement' },
+  { value: 'migration', key: 'aiSectorMigration' },
+  { value: 'justice', key: 'aiSectorJustice' },
+];
+
+const FLAG_OPTIONS = [
+  { field: 'interacts_with_people', key: 'aiFlagInteracts' },
+  { field: 'generates_content', key: 'aiFlagGenerates' },
+  { field: 'emotion_recognition', key: 'aiFlagEmotion' },
+  { field: 'product_safety_component', key: 'aiFlagProductSafety' },
+  { field: 'is_gpai', key: 'aiFlagGpai' },
+  { field: 'systemic_risk', key: 'aiFlagSystemic' },
+  { field: 'uses_prohibited_practice', key: 'aiFlagProhibited' },
+];
+
 const SEVERITY_COLORS = {
   critical: 'error',
   high: 'warning',
   medium: 'info',
   low: 'default',
+};
+
+const RISK_COLORS = {
+  prohibited: 'error',
+  high: 'warning',
+  limited: 'info',
+  minimal: 'success',
+  gpai: 'secondary',
+  gpai_systemic: 'secondary',
+};
+
+const RISK_LABELS = {
+  prohibited: 'aiRiskProhibited',
+  high: 'aiRiskHigh',
+  limited: 'aiRiskLimited',
+  minimal: 'aiRiskMinimal',
+  gpai: 'aiRiskGpai',
+  gpai_systemic: 'aiRiskGpaiSystemic',
+};
+
+const EMPTY_CLASSIFICATION = {
+  role: 'provider',
+  sector: '',
+  product_safety_component: false,
+  interacts_with_people: false,
+  generates_content: false,
+  emotion_recognition: false,
+  uses_prohibited_practice: false,
+  is_gpai: false,
+  systemic_risk: false,
 };
 
 const formatMoney = (value) => {
@@ -48,6 +109,42 @@ const formatMoney = (value) => {
   }).format(value);
 };
 
+function ObligationList({ items, locale, t }) {
+  if (!items.length) {
+    return <Alert severity="info">{t('aiNoData')}</Alert>;
+  }
+
+  return items.map((item) => (
+    <Accordion key={item.key} disableGutters>
+      <AccordionSummary expandIcon={<Typography component="span">▾</Typography>}>
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          <Typography sx={{ fontWeight: 600 }}>{item.title}</Typography>
+          {item.article && <Chip size="small" label={`${t('aiArticle')} ${item.article}`} />}
+          <Chip
+            size="small"
+            color={SEVERITY_COLORS[item.severity] || 'default'}
+            label={item.severity}
+          />
+          {item.roles.map((itemRole) => (
+            <Chip key={itemRole} size="small" variant="outlined" label={itemRole} />
+          ))}
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails>
+        <Typography sx={{ marginBottom: 1 }}>{item.summary}</Typography>
+        <Typography variant="body2" color="text.secondary">
+          {t('aiAppliesFrom')}: {item.applies_from ? formatDate(item.applies_from, locale) : '—'}
+        </Typography>
+        {item.verification_status === 'draft' && (
+          <Alert severity="warning" sx={{ marginTop: 1 }}>
+            {t('aiDraftWarning')}
+          </Alert>
+        )}
+      </AccordionDetails>
+    </Accordion>
+  ));
+}
+
 export function AiEnergyTab() {
   const { locale, t } = useApplicationContext();
   const [jurisdictions, setJurisdictions] = useState([]);
@@ -56,6 +153,10 @@ export function AiEnergyTab() {
   const [role, setRole] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [classificationForm, setClassificationForm] = useState(EMPTY_CLASSIFICATION);
+  const [classification, setClassification] = useState(null);
+  const [classifying, setClassifying] = useState(false);
+  const [classificationError, setClassificationError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -111,6 +212,27 @@ export function AiEnergyTab() {
     const all = profile?.regimes?.flatMap((item) => item.obligations) || [];
     return role === 'all' ? all : all.filter((item) => item.roles.includes(role));
   }, [profile, role]);
+
+  const updateClassification = (field) => (event) => {
+    const value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+    setClassificationForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const runClassification = async () => {
+    setClassifying(true);
+    setClassificationError('');
+    try {
+      const payload = {
+        ...classificationForm,
+        sector: classificationForm.sector || null,
+      };
+      setClassification(await classifySystem(payload));
+    } catch {
+      setClassificationError(t('aiClassifyError'));
+    } finally {
+      setClassifying(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -191,6 +313,126 @@ export function AiEnergyTab() {
 
       <Card>
         <CardContent>
+          <Typography variant="h6">{t('aiClassifyTitle')}</Typography>
+          <Typography color="text.secondary" sx={{ marginBottom: 2 }}>
+            {t('aiClassifyHint')}
+          </Typography>
+
+          <Stack direction="row" spacing={2} flexWrap="wrap" useFlexGap sx={{ marginBottom: 2 }}>
+            <FormControl size="small" sx={{ minWidth: 220 }}>
+              <InputLabel id="classify-role-label">{t('aiClassifyRole')}</InputLabel>
+              <Select
+                labelId="classify-role-label"
+                value={classificationForm.role}
+                label={t('aiClassifyRole')}
+                onChange={updateClassification('role')}
+              >
+                {CLASSIFY_ROLE_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {t(option.key)}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 260 }}>
+              <InputLabel id="classify-sector-label">{t('aiClassifySector')}</InputLabel>
+              <Select
+                labelId="classify-sector-label"
+                value={classificationForm.sector}
+                label={t('aiClassifySector')}
+                onChange={updateClassification('sector')}
+              >
+                {SECTOR_OPTIONS.map((option) => (
+                  <MenuItem key={option.value} value={option.value}>
+                    {t(option.key)}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Stack>
+
+          <Typography variant="subtitle2" gutterBottom>
+            {t('aiClassifyFlags')}
+          </Typography>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 0.5,
+              marginBottom: 2,
+            }}
+          >
+            {FLAG_OPTIONS.map((option) => (
+              <FormControlLabel
+                key={option.field}
+                control={
+                  <Checkbox
+                    checked={classificationForm[option.field]}
+                    onChange={updateClassification(option.field)}
+                  />
+                }
+                label={t(option.key)}
+              />
+            ))}
+          </Box>
+
+          <Button variant="contained" onClick={runClassification} disabled={classifying}>
+            {classifying ? t('aiClassifyRunning') : t('aiClassifyRun')}
+          </Button>
+
+          {classificationError && (
+            <Alert severity="error" sx={{ marginTop: 2 }}>
+              {classificationError}
+            </Alert>
+          )}
+
+          {classification && (
+            <Box sx={{ marginTop: 3 }}>
+              <Stack
+                direction="row"
+                spacing={2}
+                alignItems="center"
+                flexWrap="wrap"
+                useFlexGap
+                sx={{ marginBottom: 1 }}
+              >
+                <Typography variant="h6">{t('aiClassifyResult')}</Typography>
+                <Chip
+                  color={RISK_COLORS[classification.risk_tier] || 'default'}
+                  label={t(RISK_LABELS[classification.risk_tier] || classification.risk_tier)}
+                />
+                <Typography variant="caption" color="text.secondary">
+                  {t('aiRulesVersion')}: {classification.rules_version}
+                </Typography>
+              </Stack>
+
+              <Box component="ul" sx={{ paddingInlineStart: 2, marginBottom: 2 }}>
+                {classification.rationale.map((reason) => (
+                  <li key={reason}>
+                    <Typography variant="body2">{reason}</Typography>
+                  </li>
+                ))}
+              </Box>
+
+              <Typography variant="subtitle1" gutterBottom>
+                {t('aiObligations')} ({classification.obligation_count})
+              </Typography>
+              <ObligationList
+                items={classification.obligations}
+                locale={locale}
+                t={t}
+              />
+
+              <Alert severity="info" sx={{ marginTop: 2 }}>
+                {t('aiClassifyDisclaimer')}
+              </Alert>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
           <Typography variant="h6">{t('aiEnergyTitle')}</Typography>
           <Typography color="text.secondary" sx={{ marginBottom: 1 }}>
             {t('aiEnergySoon')}
@@ -212,39 +454,7 @@ export function AiEnergyTab() {
         <Typography variant="h6" gutterBottom>
           {t('aiObligations')}
         </Typography>
-        {obligations.map((item) => (
-          <Accordion key={item.key} disableGutters>
-            <AccordionSummary expandIcon={<Typography component="span">▾</Typography>}>
-              <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-                <Typography sx={{ fontWeight: 600 }}>{item.title}</Typography>
-                {item.article && (
-                  <Chip size="small" label={`${t('aiArticle')} ${item.article}`} />
-                )}
-                <Chip
-                  size="small"
-                  color={SEVERITY_COLORS[item.severity] || 'default'}
-                  label={item.severity}
-                />
-                {item.roles.map((itemRole) => (
-                  <Chip key={itemRole} size="small" variant="outlined" label={itemRole} />
-                ))}
-              </Stack>
-            </AccordionSummary>
-            <AccordionDetails>
-              <Typography sx={{ marginBottom: 1 }}>{item.summary}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {t('aiAppliesFrom')}:{' '}
-                {item.applies_from ? formatDate(item.applies_from, locale) : '—'}
-              </Typography>
-              {item.verification_status === 'draft' && (
-                <Alert severity="warning" sx={{ marginTop: 1 }}>
-                  {t('aiDraftWarning')}
-                </Alert>
-              )}
-            </AccordionDetails>
-          </Accordion>
-        ))}
-        {obligations.length === 0 && <Alert severity="info">{t('aiNoData')}</Alert>}
+        <ObligationList items={obligations} locale={locale} t={t} />
       </Box>
 
       <Box>
