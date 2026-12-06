@@ -45,3 +45,26 @@ export function SocialButton({ activeGroup, setActiveGroup }) {
     </div>
   );
 }
+
+export function AiEnergyButton({ activeGroup, setActiveGroup }) {
+  const { t } = useApplicationContext();
+
+  return (
+    <div>
+      <button
+        style={{
+          padding: '6px 16px',
+          background: activeGroup === 'ai' ? '#1976d2' : '#e0e0e0',
+          color: activeGroup === 'ai' ? '#fff' : '#333',
+          border: 'none',
+          borderRadius: 4,
+          cursor: 'pointer',
+          fontWeight: 500,
+        }}
+        onClick={() => setActiveGroup('ai')}
+      >
+        {t('aiEnergy')}
+      </button>
+    </div>
+  );
+}

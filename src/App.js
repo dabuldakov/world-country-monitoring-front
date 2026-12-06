@@ -4,8 +4,9 @@ import { GetMainTabs } from './tabs/Tabs';
 import { CountryButton } from './button/CountryButtot';
 import { LanguageButton } from './button/LanguageButton';
 import { GetSocialTab } from './tabs/SocialTab';
+import { AiEnergyTab } from './tabs/AiEnergyTab';
 import { AdminButton } from './button/AdminButton';
-import { EconomicButton, SocialButton } from './button/GroupButton';
+import { AiEnergyButton, EconomicButton, SocialButton } from './button/GroupButton';
 import { FeedbackButton } from './feedback/FeedbackButton';
 import { AdminPage } from './admin/AdminPage';
 import { ContextProvider, useApplicationContext } from './provider/CountriesProvider';
@@ -46,12 +47,14 @@ function AppContent() {
         <LanguageButton />
         <EconomicButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
         <SocialButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
+        <AiEnergyButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
         <FeedbackButton />
         <AdminButton onClick={() => setActiveView('admin')} />
       </div>
       <div style={{ marginTop: 24 }}>
         {activeGroup === 'economic' && <GetMainTabs />}
         {activeGroup === 'social' && <GetSocialTab />}
+        {activeGroup === 'ai' && <AiEnergyTab />}
       </div>
       <div className="support-info">
         {t('support')}: <a href="mailto:dabuldakov@mail.ru">dabuldakov@mail.ru</a>
