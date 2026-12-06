@@ -319,7 +319,7 @@ const translations = {
     roleProvider: 'Provider',
     roleDeployer: 'Deployer',
     roleGpaiProvider: 'GPAI provider',
-    aiClassifyTitle: 'Quick classification',
+    aiClassifyTitle: 'EU AI Act quick classification',
     aiClassifyHint:
       'Choose the characteristics of your system to get a first-pass risk class and the obligations that apply.',
     aiClassifyRole: 'Your role',
@@ -645,7 +645,7 @@ const translations = {
     roleProvider: 'Провайдер',
     roleDeployer: 'Деплойер',
     roleGpaiProvider: 'Провайдер GPAI',
-    aiClassifyTitle: 'Быстрая классификация',
+    aiClassifyTitle: 'Быстрая классификация по EU AI Act',
     aiClassifyHint:
       'Отметьте характеристики системы, чтобы получить предварительный риск-класс и применимые обязательства.',
     aiClassifyRole: 'Ваша роль',
