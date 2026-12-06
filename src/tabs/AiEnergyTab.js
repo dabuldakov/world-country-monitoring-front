@@ -166,6 +166,21 @@ function ObligationList({ items, locale, t }) {
         <Typography variant="body2" color="text.secondary">
           {t('aiAppliesFrom')}: {item.applies_from ? formatDate(item.applies_from, locale) : '—'}
         </Typography>
+        {item.evidence?.length > 0 && (
+          <Box sx={{ marginTop: 1 }}>
+            <Typography variant="subtitle2">{t('aiEvidence')}</Typography>
+            <Box component="ul" sx={{ paddingInlineStart: 2, margin: 0 }}>
+              {item.evidence.map((evidence) => (
+                <li key={evidence.key}>
+                  <Typography variant="body2">
+                    {evidence.title} · {evidence.type}
+                    {evidence.template ? ` · ${t('aiTemplateAvailable')}` : ''}
+                  </Typography>
+                </li>
+              ))}
+            </Box>
+          </Box>
+        )}
         {item.verification_status === 'draft' && (
           <Alert severity="warning" sx={{ marginTop: 1 }}>
             {t('aiDraftWarning')}
@@ -439,6 +454,22 @@ export function AiEnergyTab() {
           </CardContent>
         </Card>
       </Box>
+
+      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+        {regimes.map((item) => {
+          const reviewed =
+            (item.verification?.reviewed || 0) + (item.verification?.verified || 0);
+          return (
+            <Chip
+              key={item.key}
+              size="small"
+              color={reviewed > 0 ? 'success' : 'default'}
+              variant={reviewed > 0 ? 'filled' : 'outlined'}
+              label={`${item.short_name || item.name}: ${reviewed}/${item.obligation_count} ${t('aiReviewed')}`}
+            />
+          );
+        })}
+      </Stack>
 
       <Card>
         <CardContent>
