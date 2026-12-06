@@ -78,3 +78,13 @@ export const updateComplianceItem = (token, id, payload) =>
     body: payload,
     token,
   });
+
+export const fetchDocuments = (token, itemId) =>
+  request(`/v1/me/compliance-items/${encodeURIComponent(itemId)}/documents`, { token });
+
+export const createDocument = (token, itemId, templateKey) =>
+  request(`/v1/me/compliance-items/${encodeURIComponent(itemId)}/documents`, {
+    method: 'POST',
+    body: { template_key: templateKey },
+    token,
+  });

@@ -68,6 +68,7 @@ export function CabinetPage() {
   const [authBusy, setAuthBusy] = useState(false);
   const [systemForm, setSystemForm] = useState(EMPTY_SYSTEM);
   const [systemBusy, setSystemBusy] = useState(false);
+  const [documentsByItem, setDocumentsByItem] = useState({});
 
   const resetSession = useCallback(() => {
     cabinet.clearToken();
@@ -135,6 +136,22 @@ export function CabinetPage() {
     resetSession();
   };
 
+  const loadSystem = async (activeToken, id) => {
+    const detail = await cabinet.fetchSystem(activeToken, id);
+    const withTemplates = detail.items.filter((item) => item.templates?.length);
+    const lists = await Promise.all(
+      withTemplates.map((item) =>
+        cabinet.fetchDocuments(activeToken, item.id).catch(() => []),
+      ),
+    );
+    const documents = {};
+    withTemplates.forEach((item, index) => {
+      documents[item.id] = lists[index];
+    });
+    setSelected(detail);
+    setDocumentsByItem(documents);
+  };
+
   const submitSystem = async (event) => {
     event.preventDefault();
     if (!systemForm.name.trim()) {
@@ -148,12 +165,8 @@ export function CabinetPage() {
         sector: systemForm.sector || null,
       });
       setSystemForm(EMPTY_SYSTEM);
-      const [detail, list] = await Promise.all([
-        cabinet.fetchSystem(token, created.id),
-        cabinet.fetchSystems(token),
-      ]);
-      setSelected(detail);
-      setSystems(list);
+      await loadSystem(token, created.id);
+      setSystems(await cabinet.fetchSystems(token));
     } catch {
       setError(t('cabinetError'));
     } finally {
@@ -164,10 +177,35 @@ export function CabinetPage() {
   const openSystem = async (id) => {
     setError('');
     try {
-      setSelected(await cabinet.fetchSystem(token, id));
+      await loadSystem(token, id);
     } catch {
       setError(t('cabinetError'));
     }
+  };
+
+  const generateDocument = async (item, template) => {
+    setError('');
+    try {
+      const created = await cabinet.createDocument(token, item.id, template.key);
+      setDocumentsByItem((current) => ({
+        ...current,
+        [item.id]: [created, ...(current[item.id] || [])],
+      }));
+    } catch {
+      setError(t('cabinetError'));
+    }
+  };
+
+  const downloadDocument = (doc) => {
+    const blob = new Blob([doc.content], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${doc.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.md`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   const changeStatus = async (item, status) => {
@@ -337,6 +375,58 @@ export function CabinetPage() {
                     </Select>
                   </FormControl>
                 </Stack>
+
+                {item.templates?.length > 0 && (
+                  <Stack
+                    direction="row"
+                    spacing={1}
+                    flexWrap="wrap"
+                    useFlexGap
+                    sx={{ marginTop: 1 }}
+                  >
+                    {item.templates.map((template) => (
+                      <Button
+                        key={template.key}
+                        size="small"
+                        variant="outlined"
+                        onClick={() => generateDocument(item, template)}
+                      >
+                        + {template.title}
+                      </Button>
+                    ))}
+                  </Stack>
+                )}
+
+                {(documentsByItem[item.id] || []).map((doc) => (
+                  <Card key={doc.id} variant="outlined" sx={{ marginTop: 1 }}>
+                    <CardContent>
+                      <Stack
+                        direction="row"
+                        justifyContent="space-between"
+                        alignItems="center"
+                        spacing={2}
+                      >
+                        <Typography variant="subtitle2">{doc.title}</Typography>
+                        <Button size="small" onClick={() => downloadDocument(doc)}>
+                          {t('cabinetDownload')}
+                        </Button>
+                      </Stack>
+                      <Box
+                        component="pre"
+                        sx={{
+                          whiteSpace: 'pre-wrap',
+                          fontFamily: 'inherit',
+                          fontSize: 13,
+                          maxHeight: 220,
+                          overflow: 'auto',
+                          margin: 0,
+                        }}
+                      >
+                        {doc.content}
+                      </Box>
+                    </CardContent>
+                  </Card>
+                ))}
               </CardContent>
             </Card>
           ))}
