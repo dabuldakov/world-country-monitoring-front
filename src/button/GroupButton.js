@@ -91,3 +91,26 @@ export function CabinetButton({ activeGroup, setActiveGroup }) {
     </div>
   );
 }
+
+export function TopicsButton({ activeGroup, setActiveGroup }) {
+  const { t } = useApplicationContext();
+
+  return (
+    <div>
+      <button
+        style={{
+          padding: '6px 16px',
+          background: activeGroup === 'topics' ? '#1976d2' : '#e0e0e0',
+          color: activeGroup === 'topics' ? '#fff' : '#333',
+          border: 'none',
+          borderRadius: 4,
+          cursor: 'pointer',
+          fontWeight: 500,
+        }}
+        onClick={() => setActiveGroup('topics')}
+      >
+        {t('topics')}
+      </button>
+    </div>
+  );
+}

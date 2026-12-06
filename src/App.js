@@ -6,12 +6,14 @@ import { LanguageButton } from './button/LanguageButton';
 import { GetSocialTab } from './tabs/SocialTab';
 import { AiEnergyTab } from './tabs/AiEnergyTab';
 import { CabinetPage } from './cabinet/CabinetPage';
+import { TopicsPage } from './topics/TopicsPage';
 import { AdminButton } from './button/AdminButton';
 import {
   AiEnergyButton,
   CabinetButton,
   EconomicButton,
   SocialButton,
+  TopicsButton,
 } from './button/GroupButton';
 import { FeedbackButton } from './feedback/FeedbackButton';
 import { AdminPage } from './admin/AdminPage';
@@ -55,6 +57,7 @@ function AppContent() {
         <SocialButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
         <AiEnergyButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
         <CabinetButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
+        <TopicsButton activeGroup={activeGroup} setActiveGroup={setActiveGroup} />
         <FeedbackButton />
         <AdminButton onClick={() => setActiveView('admin')} />
       </div>
@@ -63,6 +66,7 @@ function AppContent() {
         {activeGroup === 'social' && <GetSocialTab />}
         {activeGroup === 'ai' && <AiEnergyTab />}
         {activeGroup === 'cabinet' && <CabinetPage />}
+        {activeGroup === 'topics' && <TopicsPage />}
       </div>
       <div className="support-info">
         {t('support')}: <a href="mailto:dabuldakov@mail.ru">dabuldakov@mail.ru</a>

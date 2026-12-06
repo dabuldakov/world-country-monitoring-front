@@ -31,3 +31,7 @@ export const fetchCountryEnergy = (code) =>
 
 export const classifySystem = (payload) =>
   request('/v1/classify', { method: 'POST', body: payload });
+
+export const fetchTopics = () => request('/v1/topics');
+
+export const fetchTopic = (key) => request(`/v1/topics/${encodeURIComponent(key)}`);
