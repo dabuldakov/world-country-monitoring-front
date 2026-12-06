@@ -29,5 +29,8 @@ export const fetchJurisdictions = () => request('/v1/jurisdictions');
 export const fetchJurisdictionProfile = (code) =>
   request(`/v1/jurisdictions/${encodeURIComponent(code)}/profile`);
 
+export const fetchCountryEnergy = (code) =>
+  request(`/v1/energy/countries/${encodeURIComponent(code)}`);
+
 export const classifySystem = (payload) =>
   request('/v1/classify', { method: 'POST', body: payload });

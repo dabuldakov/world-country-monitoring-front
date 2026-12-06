@@ -295,12 +295,15 @@ const translations = {
     updateByCountry: 'Updates by country',
     aiEnergy: 'AI & Energy',
     aiEnergyTitle: 'Energy intelligence',
-    aiEnergySoon:
-      'Energy indicators for this jurisdiction will appear here: electricity prices, data-centre capacity, grid constraints and PPA context.',
-    aiEnergyElectricity: 'Electricity prices',
-    aiEnergyCapacity: 'Data-centre capacity',
-    aiEnergyGrid: 'Grid constraints',
-    aiEnergyPpa: 'PPA context',
+    aiEnergyHint:
+      'Real indicators for the selected country. Sources: Ember, Energy Institute and IEA via Our World in Data.',
+    aiEnergyElectricityPerCapita: 'Electricity per person',
+    aiEnergyRenewablesShare: 'Renewables share of electricity',
+    aiEnergyUsePerCapita: 'Primary energy use per person',
+    aiEnergyDataCentresShare: 'Data-centre share of electricity',
+    aiEnergyNoCountryData: 'No energy data for this country yet',
+    aiEnergyMoreComing:
+      'More energy indicators (prices, grid constraints, capacity) are coming.',
     aiJurisdiction: 'Jurisdiction',
     aiObligations: 'Obligations',
     aiDeadlines: 'Key dates',
@@ -618,12 +621,15 @@ const translations = {
     updateByCountry: 'Обновления по странам',
     aiEnergy: 'AI и энергия',
     aiEnergyTitle: 'Энергетическая аналитика',
-    aiEnergySoon:
-      'Здесь появятся энергетические показатели юрисдикции: цены на электроэнергию, мощность дата-центров, ограничения сетей и контекст PPA.',
-    aiEnergyElectricity: 'Цены на электроэнергию',
-    aiEnergyCapacity: 'Мощность дата-центров',
-    aiEnergyGrid: 'Ограничения сетей',
-    aiEnergyPpa: 'Контекст PPA',
+    aiEnergyHint:
+      'Реальные показатели по выбранной стране. Источники: Ember, Energy Institute и IEA через Our World in Data.',
+    aiEnergyElectricityPerCapita: 'Электроэнергия на человека',
+    aiEnergyRenewablesShare: 'Доля ВИЭ в электроэнергии',
+    aiEnergyUsePerCapita: 'Первичное энергопотребление на человека',
+    aiEnergyDataCentresShare: 'Доля дата-центров в электроэнергии',
+    aiEnergyNoCountryData: 'По этой стране пока нет энергетических данных',
+    aiEnergyMoreComing:
+      'Дальше добавим цены на энергию, ограничения сетей и мощности дата-центров.',
     aiJurisdiction: 'Юрисдикция',
     aiObligations: 'Обязательства',
     aiDeadlines: 'Ключевые даты',

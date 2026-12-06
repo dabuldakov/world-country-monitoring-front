@@ -26,6 +26,7 @@ import { formatDate } from '../i18n/locales';
 import { useApplicationContext } from '../provider/CountriesProvider';
 import {
   classifySystem,
+  fetchCountryEnergy,
   fetchJurisdictionProfile,
   fetchJurisdictions,
 } from '../rest/ComplianceService';
@@ -86,6 +87,13 @@ const RISK_LABELS = {
   gpai_systemic: 'aiRiskGpaiSystemic',
 };
 
+const ENERGY_LABELS = {
+  electricity_per_capita: 'aiEnergyElectricityPerCapita',
+  share_electricity_renewables: 'aiEnergyRenewablesShare',
+  energy_use_per_capita: 'aiEnergyUsePerCapita',
+  data_centre_share_electricity: 'aiEnergyDataCentresShare',
+};
+
 const EMPTY_CLASSIFICATION = {
   role: 'provider',
   sector: '',
@@ -107,6 +115,13 @@ const formatMoney = (value) => {
     currency: 'EUR',
     maximumFractionDigits: 0,
   }).format(value);
+};
+
+const formatEnergyValue = (value, unit) => {
+  if (unit === '%') {
+    return `${value.toFixed(2)}%`;
+  }
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value)} ${unit}`;
 };
 
 function ObligationList({ items, locale, t }) {
@@ -146,7 +161,7 @@ function ObligationList({ items, locale, t }) {
 }
 
 export function AiEnergyTab() {
-  const { locale, t } = useApplicationContext();
+  const { locale, selectedCountry, t } = useApplicationContext();
   const [jurisdictions, setJurisdictions] = useState([]);
   const [selectedCode, setSelectedCode] = useState('');
   const [profile, setProfile] = useState(null);
@@ -157,6 +172,7 @@ export function AiEnergyTab() {
   const [classification, setClassification] = useState(null);
   const [classifying, setClassifying] = useState(false);
   const [classificationError, setClassificationError] = useState('');
+  const [energy, setEnergy] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -205,6 +221,24 @@ export function AiEnergyTab() {
       active = false;
     };
   }, [selectedCode, t]);
+
+  useEffect(() => {
+    let active = true;
+    fetchCountryEnergy(selectedCountry)
+      .then((data) => {
+        if (active) {
+          setEnergy(data);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setEnergy(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedCountry]);
 
   const regime = profile?.regimes?.[0];
 
@@ -434,19 +468,39 @@ export function AiEnergyTab() {
       <Card>
         <CardContent>
           <Typography variant="h6">{t('aiEnergyTitle')}</Typography>
-          <Typography color="text.secondary" sx={{ marginBottom: 1 }}>
-            {t('aiEnergySoon')}
+          <Typography color="text.secondary" sx={{ marginBottom: 2 }}>
+            {t('aiEnergyHint')}
           </Typography>
-          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-            {[
-              'aiEnergyElectricity',
-              'aiEnergyCapacity',
-              'aiEnergyGrid',
-              'aiEnergyPpa',
-            ].map((key) => (
-              <Chip key={key} label={t(key)} variant="outlined" />
-            ))}
-          </Stack>
+          {energy?.indicators?.length ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gap: 2,
+              }}
+            >
+              {energy.indicators.map((indicator) => (
+                <Card key={indicator.key} variant="outlined">
+                  <CardContent>
+                    <Typography variant="subtitle2">
+                      {t(ENERGY_LABELS[indicator.key] || indicator.name)}
+                    </Typography>
+                    <Typography variant="h5">
+                      {formatEnergyValue(indicator.latest.value, indicator.unit)}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {indicator.latest.year} · {indicator.source}
+                    </Typography>
+                  </CardContent>
+                </Card>
+              ))}
+            </Box>
+          ) : (
+            <Alert severity="info">{t('aiEnergyNoCountryData')}</Alert>
+          )}
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', marginTop: 1 }}>
+            {t('aiEnergyMoreComing')}
+          </Typography>
         </CardContent>
       </Card>
 
